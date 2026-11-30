@@ -1,31 +1,49 @@
 //ANIMAÇÃO POTE
 
-const N = 86, imgs = [];
+const START = 34, END = 120;
+const COUNT = END - START + 1;          // quantidade real de frames
+const imgs = [];
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const track = document.querySelector('.track');
 canvas.width = 900; canvas.height = 1059;
 
-for (let i = 34; i <= N; i++) {
+for (let i = START; i <= END; i++) {
   const im = new Image();
   im.src = `frames/f_${String(i).padStart(3, '0')}.webp`;
+  im.onload = () => { if (imgs[current] === im) draw(current); };  // desenha se o frame atual terminou de carregar
   imgs.push(im);
 }
-imgs[0].onload = () => draw(0);
+
+let current = 0;
 
 function draw(i) {
   const im = imgs[i];
-  if (im.complete) ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
+  if (im && im.complete && im.naturalWidth) {
+    ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
+  }
 }
+
+function update() {
+  const max = track.offsetHeight - innerHeight;
+  const p = Math.min(1, Math.max(0, (scrollY - track.offsetTop) / (max * 0.92)));
+  const idx = Math.min(COUNT - 1, Math.floor(p * COUNT));
+  if (idx !== current) {
+    current = idx;
+    draw(current);
+  }
+}
+
 let ticking = false;
 addEventListener('scroll', () => {
-  if (ticking) return; ticking = true;
+  if (ticking) return;
+  ticking = true;
   requestAnimationFrame(() => {
-    const max = document.body.scrollHeight - innerHeight;
-    const p = Math.min(1, Math.max(0, scrollY / max));
-    draw(Math.min(N - 1, Math.floor(p * N)));
-    ticking = false;
+    try { update(); } finally { ticking = false; }   // sempre libera, mesmo se der erro
   });
 }, { passive: true });
 
+addEventListener('resize', update);
+update();
 //ANIMAÇÃO PESQUISAR
 
 (function(){
@@ -65,6 +83,3 @@ addEventListener('scroll', () => {
     if(!form.contains(e.target) && !input.value) close();   // clicou fora e está vazio
   });
 })();
-
-
-
